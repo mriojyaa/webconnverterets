@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Audio Converter</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:#0d0f14; --surface:#151821; --surface2:#1c2030; --border:#252b3b;
+      --accent:#00e5c4; --accent-glow:rgba(0,229,196,0.18);
+      --text:#e8eaf0; --muted:#6b7280; --track:#252b3b; --danger:#ff4d6d;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:32px 24px;
+      background-image:radial-gradient(ellipse 70% 50% at 80% 10%,rgba(0,229,196,.06) 0%,transparent 60%),radial-gradient(ellipse 50% 40% at 10% 90%,rgba(0,120,255,.05) 0%,transparent 60%)}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:20px;width:100%;max-width:540px;padding:32px;box-shadow:0 24px 64px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.03)}
+    .header{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+    .logo-icon{width:38px;height:38px;background:linear-gradient(135deg,var(--accent),#0076ff);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 0 16px var(--accent-glow)}
+    .header-text h1{font-size:18px;font-weight:800;letter-spacing:-.3px}
+    .header-text p{font-size:12px;color:var(--muted);font-family:'Space Mono',monospace}
+    .divider{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+    .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+    .divider span{font-size:11px;font-family:'Space Mono',monospace;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px}
+    .upload-zone{border:1.5px dashed var(--border);border-radius:14px;padding:40px 24px;text-align:center;cursor:pointer;transition:all .25s;background:var(--surface2);position:relative;overflow:hidden;margin-bottom:20px}
+    .upload-zone::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 60% at 50% 50%,var(--accent-glow),transparent);opacity:0;transition:opacity .3s}
+    .upload-zone:hover,.upload-zone.drag-over{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+    .upload-zone:hover::before,.upload-zone.drag-over::before{opacity:1}
+    .upload-icon{width:52px;height:52px;border:1.5px solid var(--border);border-radius:12px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;background:var(--surface);position:relative;z-index:1;transition:border-color .25s,box-shadow .25s}
+    .upload-zone:hover .upload-icon{border-color:var(--accent);box-shadow:0 0 12px var(--accent-glow)}
+    .upload-icon svg{width:22px;height:22px;stroke:var(--accent);fill:none}
+    .upload-title{font-size:14px;font-weight:600;margin-bottom:6px;position:relative;z-index:1}
+    .upload-sub{font-size:12px;color:var(--muted);font-family:'Space Mono',monospace;position:relative;z-index:1}
+    .upload-sub span{color:var(--accent);cursor:pointer;text-decoration:underline}
+    #file-input{display:none}
+    .file-info{display:none;align-items:center;gap:12px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 16px;margin-bottom:20px}
+    .file-info.visible{display:flex}
+    .fi-icon{width:36px;height:36px;background:rgba(0,229,196,.1);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .fi-icon svg{width:18px;height:18px;stroke:var(--accent);fill:none}
+    .fi-text{flex:1;min-width:0}
+    .fi-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .fi-size{font-size:11px;color:var(--muted);font-family:'Space Mono',monospace}
+    .fi-remove{background:none;border:none;cursor:pointer;color:var(--muted);transition:color .2s;padding:4px}
+    .fi-remove:hover{color:var(--danger)}
+    .fi-remove svg{width:16px;height:16px;stroke:currentColor;fill:none}
+    .settings-panel{border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:24px}
+    .stoggle{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;cursor:pointer;background:var(--surface2);user-select:none;transition:background .2s}
+    .stoggle:hover{background:#1f2436}
+    .stoggle-left{display:flex;align-items:center;gap:10px}
+    .sicon{width:28px;height:28px;border-radius:7px;background:rgba(0,229,196,.1);display:flex;align-items:center;justify-content:center}
+    .sicon svg{width:14px;height:14px;stroke:var(--accent);fill:none}
+    .slabel{font-size:13px;font-weight:600}
+    .ssummary{font-size:11px;color:var(--muted);font-family:'Space Mono',monospace;margin-top:1px}
+    .chevron{transition:transform .3s;color:var(--muted)}
+    .chevron svg{width:16px;height:16px;stroke:currentColor;fill:none}
+    .settings-panel.open .chevron{transform:rotate(180deg)}
+    .sbody{max-height:0;overflow:hidden;transition:max-height .35s ease}
+    .settings-panel.open .sbody{max-height:400px}
+    .sinner{padding:20px 18px;display:flex;flex-direction:column;gap:22px;border-top:1px solid var(--border)}
+    .srow label{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;margin-bottom:10px}
+    .srow label span:first-child{color:var(--text)}
+    .sval{font-family:'Space Mono',monospace;color:var(--accent);font-size:12px}
+    input[type=range]{-webkit-appearance:none;width:100%;height:4px;border-radius:2px;outline:none;cursor:pointer;background:linear-gradient(to right,var(--accent) var(--val,40%),var(--track) var(--val,40%))}
+    input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;background:var(--accent);border-radius:50%;box-shadow:0 0 8px var(--accent-glow);transition:transform .15s,box-shadow .15s}
+    input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.25);box-shadow:0 0 14px var(--accent-glow)}
+    .cbtn{width:100%;padding:16px;background:linear-gradient(135deg,var(--accent),#00c4a8);color:#0d0f14;border:none;border-radius:12px;font-family:'Syne',sans-serif;font-size:15px;font-weight:800;letter-spacing:.3px;cursor:pointer;transition:all .25s;position:relative;overflow:hidden}
+    .cbtn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.15),transparent);opacity:0;transition:opacity .25s}
+    .cbtn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,229,196,.35)}
+    .cbtn:hover::before{opacity:1}
+    .cbtn:active{transform:translateY(0)}
+    .cbtn:disabled{background:var(--surface2);color:var(--muted);cursor:not-allowed;box-shadow:none;transform:none}
+    .prog-wrap{display:none;margin-top:16px}
+    .prog-wrap.visible{display:block}
+    .prog-label{display:flex;justify-content:space-between;font-size:11px;font-family:'Space Mono',monospace;color:var(--muted);margin-bottom:8px}
+    .prog-bg{height:5px;background:var(--border);border-radius:99px;overflow:hidden}
+    .prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),#0076ff);border-radius:99px;width:0%;transition:width .3s ease;box-shadow:0 0 8px var(--accent-glow)}
+    /* Note */
+    .note{margin-top:14px;padding:10px 14px;background:rgba(0,120,255,.08);border:1px solid rgba(0,120,255,.2);border-radius:10px;font-size:11px;font-family:'Space Mono',monospace;color:#4da6ff;line-height:1.6}
+    /* History */
+    .history-section{margin-top:32px}
+    .history-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+    .history-title{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-family:'Space Mono',monospace}
+    .clear-btn{background:none;border:1px solid var(--border);color:var(--muted);font-family:'Space Mono',monospace;font-size:10px;padding:4px 10px;border-radius:6px;cursor:pointer;transition:all .2s}
+    .clear-btn:hover{border-color:var(--danger);color:var(--danger)}
+    .hlist{display:flex;flex-direction:column;gap:12px}
+    .hcard{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:16px;position:relative;animation:slideIn .35s cubic-bezier(.22,.68,0,1.2)}
+    @keyframes slideIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+    .hcard-top{display:flex;align-items:center;gap:7px;margin-bottom:10px;flex-wrap:wrap}
+    .badge{font-size:10px;font-weight:700;letter-spacing:.6px;padding:3px 8px;border-radius:5px;text-transform:uppercase;font-family:'Space Mono',monospace}
+    .b-ok{background:rgba(0,200,100,.18);color:#00c864}
+    .b-wav{background:rgba(77,166,255,.15);color:#4da6ff;display:inline-flex;align-items:center;gap:4px}
+    .b-wav svg{width:11px;height:11px;stroke:#4da6ff;fill:none}
+    .hcard-del{position:absolute;top:14px;right:14px;background:none;border:none;cursor:pointer;color:var(--muted);transition:color .2s;padding:2px}
+    .hcard-del:hover{color:var(--danger)}
+    .hcard-del svg{width:16px;height:16px;stroke:currentColor;fill:none}
+    .hcard-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:6px;padding-right:28px;line-height:1.4}
+    .hcard-meta{display:flex;align-items:center;gap:14px;font-size:11px;font-family:'Space Mono',monospace;color:var(--muted);margin-bottom:10px;flex-wrap:wrap}
+    .spill{display:inline-flex;align-items:center;gap:4px;background:rgba(0,229,196,.1);color:var(--accent);font-size:10px;padding:2px 8px;border-radius:99px;font-weight:700}
+    .hcard-warn{margin-top:10px;background:rgba(255,180,0,.08);border:1px solid rgba(255,180,0,.2);border-radius:8px;padding:8px 12px;font-size:11px;color:#ffb400;font-family:'Space Mono',monospace;line-height:1.5}
+    .dl-btn{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,var(--accent),#00c4a8);color:#0d0f14;font-family:'Syne',sans-serif;font-size:12px;font-weight:800;padding:8px 16px;border-radius:8px;border:none;cursor:pointer;text-decoration:none;transition:all .2s;margin-top:10px}
+    .dl-btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(0,229,196,.3)}
+    .dl-btn svg{width:13px;height:13px;stroke:#0d0f14;fill:none}
+    .duration-info{font-size:11px;font-family:'Space Mono',monospace;color:var(--muted);margin-top:6px}
+    .duration-info strong{color:var(--text)}
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="header">
+    <div class="logo-icon">🎵</div>
+    <div class="header-text">
+      <h1>Audio Converter</h1>
+      <p>Speed • Amplify • Trim — Real Processing</p>
+    </div>
+  </div>
+
+  <div class="divider"><span>Upload Audio File</span></div>
+
+  <div class="upload-zone" id="upload-zone">
+    <div class="upload-icon">
+      <svg viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+    </div>
+    <p class="upload-title">Drag &amp; drop audio file here</p>
+    <p class="upload-sub">or <span id="browse-link">click to browse</span> (MP3, WAV, OGG, dll)</p>
+  </div>
+  <input type="file" id="file-input" accept="audio/*"/>
+
+  <div class="file-info" id="file-info">
+    <div class="fi-icon">
+      <svg viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 9l10.5-3m0 6.553v3.75a2.25 2.25 0 01-1.632 2.163l-1.32.377a1.803 1.803 0 11-.99-3.467l2.31-.66a2.25 2.25 0 001.632-2.163zm0 0V2.25L9 5.25v10.303m0 0v3.75a2.25 2.25 0 01-1.632 2.163l-1.32.377a1.803 1.803 0 01-.99-3.467l2.31-.66A2.25 2.25 0 009 15.553z"/></svg>
+    </div>
+    <div class="fi-text">
+      <div class="fi-name" id="fi-name">filename.mp3</div>
+      <div class="fi-size" id="fi-size">0 MB</div>
+    </div>
+    <button class="fi-remove" id="fi-remove">
+      <svg viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+  </div>
+
+  <div class="settings-panel open" id="settings-panel">
+    <div class="stoggle" id="stoggle">
+      <div class="stoggle-left">
+        <div class="sicon">
+          <svg viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 011.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 01-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 01-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.107-1.204l-.527-.738a1.125 1.125 0 01.12-1.45l.773-.773a1.125 1.125 0 011.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </div>
+        <div>
+          <div class="slabel">Advanced Settings</div>
+          <div class="ssummary" id="ssummary">Speed: 2.3x, Amplify: -4 dB, Max: 350s</div>
+        </div>
+      </div>
+      <div class="chevron">
+        <svg viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5"/></svg>
+      </div>
+    </div>
+    <div class="sbody">
+      <div class="sinner">
+        <div class="srow">
+          <label><span>Speed</span><span class="sval" id="spd-v">2.3x</span></label>
+          <input type="range" id="spd" min="0.25" max="4" step="0.05" value="2.3"/>
+        </div>
+        <div class="srow">
+          <label><span>Amplify (dB)</span><span class="sval" id="amp-v">-4 dB</span></label>
+          <input type="range" id="amp" min="-20" max="20" step="1" value="-4"/>
+        </div>
+        <div class="srow">
+          <label><span>Max Duration (seconds)</span><span class="sval" id="dur-v">350s</span></label>
+          <input type="range" id="dur" min="10" max="600" step="10" value="350"/>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="cbtn" id="cbtn">Convert Audio</button>
+
+  <div class="prog-wrap" id="prog-wrap">
+    <div class="prog-label">
+      <span id="prog-status">Processing...</span>
+      <span id="prog-pct">0%</span>
+    </div>
+    <div class="prog-bg"><div class="prog-fill" id="prog-fill"></div></div>
+  </div>
+
+  <div class="note" id="note" style="display:none">
+    ℹ Output format: <strong>WAV</strong> — Web Audio API tidak support encode MP3 langsung di browser. WAV tetap bisa diputar di semua perangkat.
+  </div>
+
+  <!-- History -->
+  <div class="history-section" id="history-section" style="display:none">
+    <div class="history-header">
+      <span class="history-title">Conversion History</span>
+      <button class="clear-btn" id="clear-btn">Clear All</button>
+    </div>
+    <div class="hlist" id="hlist"></div>
+  </div>
+</div>
+
+<script>
+// ── Sliders ────────────────────────────────────────────────
+function setSlider(el, disp, fmt) {
+  const v=parseFloat(el.value), mn=parseFloat(el.min), mx=parseFloat(el.max);
+  el.style.setProperty('--val', ((v-mn)/(mx-mn)*100)+'%');
+  disp.textContent = fmt(v);
+}
+const spdEl=document.getElementById('spd'), ampEl=document.getElementById('amp'), durEl=document.getElementById('dur');
+const spdV=document.getElementById('spd-v'), ampV=document.getElementById('amp-v'), durV=document.getElementById('dur-v');
+const ssEl=document.getElementById('ssummary');
+function syncSum(){ ssEl.textContent=`Speed: ${parseFloat(spdEl.value).toFixed(2)}x, Amplify: ${ampEl.value} dB, Max: ${durEl.value}s`; }
+spdEl.addEventListener('input',()=>{ setSlider(spdEl,spdV,v=>v.toFixed(2)+'x'); syncSum(); });
+ampEl.addEventListener('input',()=>{ setSlider(ampEl,ampV,v=>(v>=0?'+':'')+v+' dB'); syncSum(); });
+durEl.addEventListener('input',()=>{ setSlider(durEl,durV,v=>v+'s'); syncSum(); });
+setSlider(spdEl,spdV,v=>v.toFixed(2)+'x');
+setSlider(ampEl,ampV,v=>(parseFloat(v)>=0?'+':'')+v+' dB');
+setSlider(durEl,durV,v=>v+'s');
+document.getElementById('stoggle').addEventListener('click',()=>document.getElementById('settings-panel').classList.toggle('open'));
+
+// ── Upload ─────────────────────────────────────────────────
+const zone=document.getElementById('upload-zone'), fi=document.getElementById('file-input');
+const fileInfo=document.getElementById('file-info');
+let currentFile=null;
+document.getElementById('browse-link').addEventListener('click',e=>{e.stopPropagation();fi.click();});
+zone.addEventListener('click',()=>fi.click());
+zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('drag-over');});
+zone.addEventListener('dragleave',()=>zone.classList.remove('drag-over'));
+zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('drag-over');if(e.dataTransfer.files[0])setFile(e.dataTransfer.files[0]);});
+fi.addEventListener('change',()=>{if(fi.files[0])setFile(fi.files[0]);});
+function setFile(f){
+  currentFile=f;
+  document.getElementById('fi-name').textContent=f.name;
+  document.getElementById('fi-size').textContent=(f.size/1024/1024).toFixed(2)+' MB';
+  fileInfo.classList.add('visible');
+  zone.style.display='none';
+  document.getElementById('prog-wrap').classList.remove('visible');
+  document.getElementById('note').style.display='none';
+}
+document.getElementById('fi-remove').addEventListener('click',()=>{
+  currentFile=null; fileInfo.classList.remove('visible');
+  zone.style.display=''; fi.value='';
+  document.getElementById('prog-wrap').classList.remove('visible');
+  document.getElementById('note').style.display='none';
+});
+
+// ── Progress helper ────────────────────────────────────────
+function setProgress(pct, label){
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('prog-pct').textContent=pct+'%';
+  document.getElementById('prog-status').textContent=label;
+}
+
+// ── Core: Web Audio Processing → WAV blob ─────────────────
+async function processAudio(file, speed, gainDB, maxDurSec) {
+  document.getElementById('prog-wrap').classList.add('visible');
+  setProgress(5,'Decoding audio...');
+
+  const arrayBuf = await file.arrayBuffer();
+  const audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  const decoded  = await audioCtx.decodeAudioData(arrayBuf);
+
+  setProgress(20,'Applying max duration...');
+
+  // Trim to maxDurSec
+  const sampleRate   = decoded.sampleRate;
+  const numChannels  = decoded.numberOfChannels;
+  const maxSamples   = Math.floor(Math.min(maxDurSec, decoded.duration) * sampleRate);
+
+  // Build trimmed offline context at ORIGINAL rate
+  const offCtx = new OfflineAudioContext(numChannels, maxSamples, sampleRate);
+  const src = offCtx.createBufferSource();
+
+  // Copy trimmed buffer
+  const trimmed = offCtx.createBuffer(numChannels, maxSamples, sampleRate);
+  for(let c=0;c<numChannels;c++){
+    trimmed.copyToChannel(decoded.getChannelData(c).slice(0,maxSamples),c);
+  }
+  src.buffer = trimmed;
+
+  setProgress(35,'Applying amplification...');
+  const gainNode = offCtx.createGain();
+  gainNode.gain.value = Math.pow(10, gainDB/20); // dB to linear
+
+  src.connect(gainNode);
+  gainNode.connect(offCtx.destination);
+  src.start(0);
+
+  const amplified = await offCtx.startRendering();
+  setProgress(55,'Applying speed change...');
+
+  // Speed: resample — output will be shorter/longer in time
+  // Trick: use OfflineAudioContext with duration/speed length, then playbackRate
+  const outSamples = Math.ceil(amplified.length / speed);
+  const outCtx = new OfflineAudioContext(numChannels, outSamples, sampleRate);
+  const src2 = outCtx.createBufferSource();
+  src2.buffer = amplified;
+  src2.playbackRate.value = speed;
+  src2.connect(outCtx.destination);
+  src2.start(0);
+
+  const rendered = await outCtx.startRendering();
+  setProgress(80,'Encoding WAV...');
+
+  const wavBlob = audioBufferToWav(rendered);
+  setProgress(100,'Done!');
+  await audioCtx.close();
+  return { blob: wavBlob, duration: rendered.duration };
+}
+
+// ── audioBuffer → WAV Blob ─────────────────────────────────
+function audioBufferToWav(buffer) {
+  const numCh = buffer.numberOfChannels;
+  const sr    = buffer.sampleRate;
+  const len   = buffer.length;
+  const bytesPerSample = 2; // 16-bit
+  const blockAlign     = numCh * bytesPerSample;
+  const byteRate       = sr * blockAlign;
+  const dataSize       = len * blockAlign;
+  const ab = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(ab);
+
+  function writeStr(o,s){ for(let i=0;i<s.length;i++) view.setUint8(o+i,s.charCodeAt(i)); }
+  writeStr(0,'RIFF');
+  view.setUint32(4, 36+dataSize, true);
+  writeStr(8,'WAVE');
+  writeStr(12,'fmt ');
+  view.setUint32(16,16,true);
+  view.setUint16(20,1,true);   // PCM
+  view.setUint16(22,numCh,true);
+  view.setUint32(24,sr,true);
+  view.setUint32(28,byteRate,true);
+  view.setUint16(32,blockAlign,true);
+  view.setUint16(34,16,true);  // bits per sample
+  writeStr(36,'data');
+  view.setUint32(40,dataSize,true);
+
+  // Interleave channels
+  let offset = 44;
+  for(let i=0;i<len;i++){
+    for(let c=0;c<numCh;c++){
+      const s = Math.max(-1,Math.min(1, buffer.getChannelData(c)[i]));
+      view.setInt16(offset, s<0 ? s*0x8000 : s*0x7FFF, true);
+      offset+=2;
+    }
+  }
+  return new Blob([ab],{type:'audio/wav'});
+}
+
+// ── History ────────────────────────────────────────────────
+let items=[];
+function renderHistory(){
+  const sec=document.getElementById('history-section');
+  const list=document.getElementById('hlist');
+  if(!items.length){sec.style.display='none';return;}
+  sec.style.display='';
+  list.innerHTML='';
+  [...items].reverse().forEach(it=>list.appendChild(mkCard(it)));
+}
+function mkCard(it){
+  const d=document.createElement('div');
+  d.className='hcard';
+  const mins=Math.floor(it.dur/60), secs=Math.round(it.dur%60);
+  d.innerHTML=`
+    <div class="hcard-top">
+      <span class="badge b-ok">Completed</span>
+      <span class="badge b-wav"><svg viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z"/></svg>WAV</span>
+    </div>
+    <button class="hcard-del" data-id="${it.id}"><svg viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    <div class="hcard-title">${it.name}</div>
+    <div class="hcard-meta">
+      <span>Speed <span class="spill">${it.speed}x</span></span>
+      <span>Amplify <strong style="color:var(--text)">${it.amp>=0?'+':''}${it.amp} dB</strong></span>
+      <span>Max <strong style="color:var(--text)">${it.maxDur}s</strong></span>
+    </div>
+    <div class="duration-info">Output duration: <strong>${mins}m ${secs}s</strong> &nbsp;|&nbsp; Size: <strong>${(it.size/1024).toFixed(0)} KB</strong></div>
+    <div class="hcard-warn">⚠ File hanya tersimpan sementara di browser. Segera download sebelum halaman ditutup.</div>
+    <a class="dl-btn" href="${it.url}" download="${it.name}.wav">
+      <svg viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+      Download WAV
+    </a>`;
+  d.querySelector('[data-id]').addEventListener('click',()=>{
+    URL.revokeObjectURL(it.url);
+    items=items.filter(x=>x.id!==it.id);
+    renderHistory();
+  });
+  return d;
+}
+
+// ── Convert button ─────────────────────────────────────────
+document.getElementById('cbtn').addEventListener('click', async ()=>{
+  if(!currentFile){
+    zone.style.border='1.5px dashed var(--danger)';
+    setTimeout(()=>zone.style.border='',1200);
+    return;
+  }
+  const btn=document.getElementById('cbtn');
+  btn.disabled=true;
+  document.getElementById('note').style.display='none';
+
+  const speed = parseFloat(spdEl.value);
+  const gainDB= parseFloat(ampEl.value);
+  const maxDur= parseFloat(durEl.value);
+  const fname = currentFile.name.replace(/\.[^/.]+$/,'');
+
+  try {
+    const {blob, duration} = await processAudio(currentFile, speed, gainDB, maxDur);
+    const url = URL.createObjectURL(blob);
+    items.push({
+      id: Date.now().toString(36)+Math.random().toString(36).slice(2),
+      name: fname, speed, amp: gainDB, maxDur,
+      dur: duration, size: blob.size, url
+    });
+    renderHistory();
+    document.getElementById('note').style.display='block';
+
+    // Reset
+    currentFile=null;
+    fileInfo.classList.remove('visible');
+    zone.style.display=''; fi.value='';
+  } catch(e){
+    setProgress(0,'Error: '+e.message);
+    console.error(e);
+  }
+  btn.disabled=false;
+});
+
+document.getElementById('clear-btn').addEventListener('click',()=>{
+  items.forEach(it=>URL.revokeObjectURL(it.url));
+  items=[];
+  renderHistory();
+});
+</script>
+</body>
+</html>
